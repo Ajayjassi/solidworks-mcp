@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antigravity CAD Studio</title>
+<style>
+:root {
+  --bg: #0A0C10;
+  --panel: #10131A;
+  --surface: #171B24;
+  --surface-hover: #1E2430;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #E6EDF6;
+  --text-dim: #8A96A8;
+  --text-muted: #5C6675;
+  --accent: #4F8BFF;
+  --accent-dim: rgba(79, 139, 255, 0.14);
+  --cyan: #38BDF8;
+  --green: #22C55E;
+  --green-dim: rgba(34, 197, 94, 0.14);
+  --amber: #F59E0B;
+  --amber-dim: rgba(245, 158, 11, 0.14);
+  --red: #EF4444;
+  --red-dim: rgba(239, 68, 68, 0.14);
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  --radius: 6px;
+}
+
+body.theme-light {
+  --bg: #F3F5F8;
+  --panel: #FFFFFF;
+  --surface: #EEF1F6;
+  --surface-hover: #E2E7F0;
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.20);
+  --text: #0F172A;
+  --text-dim: #475569;
+  --text-muted: #64748B;
+  --accent: #2563EB;
+  --accent-dim: rgba(37, 99, 235, 0.10);
+  --cyan: #0284C7;
+  --green: #16A34A;
+  --green-dim: rgba(22, 163, 74, 0.12);
+  --amber: #D97706;
+  --amber-dim: rgba(217, 119, 6, 0.12);
+  --red: #DC2626;
+  --red-dim: rgba(220, 38, 38, 0.12);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text);
+}
+
+button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.12s, border-color 0.12s;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+  font-weight: 500;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+button.ghost { background: transparent; border-color: transparent; }
+button.ghost:hover:not(:disabled) { background: var(--surface); border-color: var(--border); }
+
+input[type="text"], input[type="number"], select, textarea {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 8px;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+/* App Shell */
+.app {
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr) 28px;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* Top Command Bar */
+.topbar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  gap: 12px;
+  position: relative;
+  z-index: 20;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 400;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.topbar-group { display: flex; align-items: center; gap: 8px; }
+
+.bridge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+.dot.live { background: var(--green); }
+.dot.warn { background: var(--amber); }
+.dot.err { background: var(--red); }
+
+.popover {
+  position: absolute;
+  top: 52px;
+  right: 120px;
+  width: 310px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  z-index: 50;
+  display: none;
+}
+.popover.open { display: block; }
+.popover-title { font-weight: 600; margin-bottom: 8px; font-size: 12px; }
+.popover-row { display: flex; gap: 6px; margin-top: 6px; }
+.popover-row input { flex: 1; }
+
+/* Main 3-Column Workbench */
+.workbench {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) 316px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rail {
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.rail-left { border-right: 1px solid var(--border); }
+.rail-right { border-left: 1px solid var(--border); }
+
+.section {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+/* Engine Cards */
+.engine-list { display: flex; flex-direction: column; gap: 4px; }
+.engine-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  gap: 8px;
+}
+.engine-item:hover { background: var(--surface); }
+.engine-item.active { background: var(--accent-dim); border-color: rgba(79, 139, 255, 0.35); }
+.engine-meta { min-width: 0; flex: 1; }
+.engine-name { font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.engine-sub { font-size: 10.5px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+.badge.live { background: var(--green-dim); color: var(--green); }
+.badge.ready { background: var(--accent-dim); color: var(--cyan); }
+.badge.na { background: var(--surface); color: var(--text-muted); }
+.badge.err { background: var(--red-dim); color: var(--red); }
+
+/* Tree / Layers */
+.tree-list { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow-y: auto; }
+.tree-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11.5px;
+  gap: 6px;
+}
+.tree-item:hover { background: var(--surface); }
+.tree-item.selected { background: var(--accent-dim); color: var(--text); }
+.tree-item.suppressed { opacity: 0.5; text-decoration: line-through; }
+.tree-type { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
+
+/* Dropzone & Presets */
+.dropzone {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--bg);
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone.dragover { border-color: var(--accent); background: var(--accent-dim); }
+.dropzone-title { font-size: 12px; font-weight: 500; }
+.dropzone-sub { font-size: 10.5px; color: var(--text-dim); margin-top: 2px; }
+
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+.preset-btn {
+  justify-content: flex-start;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.preset-btn.active { border-color: var(--accent); background: var(--accent-dim); }
+
+/* Center Workspace */
+.center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+.tabs {
+  height: 36px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 4px;
+}
+.tab {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.tab.active {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.tab-panel { display: none; flex: 1; min-height: 0; position: relative; }
+.tab-panel.active { display: flex; flex-direction: column; }
+
+/* 3D Viewport */
+.viewport-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #131823 0%, #090B0F 100%);
+}
+body.theme-light .viewport-wrap {
+  background: radial-gradient(circle at 50% 42%, #F8FAFC 0%, #E2E8F0 100%);
+}
+#glCanvas, #fallbackCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+#glCanvas:active { cursor: grabbing; }
+
+.dock {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(16, 19, 26, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 4px 6px;
+  z-index: 10;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+}
+body.theme-light .dock { background: rgba(255, 255, 255, 0.90); }
+.dock button {
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  border-color: transparent;
+  background: transparent;
+}
+.dock button.on { background: var(--accent); color: #FFFFFF; }
+.dock-sep { width: 1px; height: 14px; background: var(--border-strong); margin: 0 3px; }
+
+#triadCanvas {
+  position: absolute;
+  bottom: 42px;
+  right: 12px;
+  width: 84px;
+  height: 84px;
+  pointer-events: none;
+}
+
+.viewport-banner {
+  position: absolute;
+  top: 54px;
+  left: 12px;
+  background: rgba(16, 19, 26, 0.85);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  max-width: 440px;
+  pointer-events: none;
+}
+body.theme-light .viewport-banner { background: rgba(255, 255, 255, 0.90); }
+
+.telemetry-bar {
+  min-height: 30px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+  gap: 8px 16px;
+}
+.telemetry-items { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.telemetry-items b { color: var(--text); font-weight: 500; }
+@media (max-width: 1240px) { .telemetry-hint { display: none; } }
+
+/* Live CAD Render Tab */
+.render-toolbar {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.view-checks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.view-checks label { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; cursor: pointer; }
+.render-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.render-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.render-card img { width: 100%; display: block; background: #000; cursor: zoom-in; }
+.render-card-foot {
+  padding: 6px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+}
+
+/* Code & Command Studio Tab */
+.code-toolbar {
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.code-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+#codeEditor {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  background: var(--bg);
+}
+.code-output {
+  background: var(--panel);
+  overflow-y: auto;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+}
+.chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.chip {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* API Explorer Tab */
+.api-searchbar {
+  padding: 10px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+}
+.api-searchbar input { flex: 1; }
+.api-results { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.api-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.api-sig { font-family: var(--font-mono); font-size: 11.5px; color: var(--cyan); word-break: break-all; margin: 4px 0; }
+
+/* Right Inspector */
+.kv-grid { display: grid; grid-template-columns: 92px 1fr; gap: 5px 8px; font-size: 11.5px; }
+.kv-k { color: var(--text-dim); }
+.kv-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.param-row { margin-bottom: 8px; }
+.param-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 3px; }
+.param-inputs { display: flex; align-items: center; gap: 8px; }
+.param-inputs input[type="range"] { flex: 1; accent-color: var(--accent); }
+.param-inputs input[type="number"] { width: 68px; padding: 3px 6px; text-align: right; }
+
+.var-row { display: grid; grid-template-columns: 1fr 110px; gap: 6px; margin-bottom: 6px; align-items: center; }
+.var-name { font-size: 11.5px; font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; }
+
+/* Status Bar + Log Drawer */
+.statusbar {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.log-drawer {
+  position: fixed;
+  left: 272px;
+  right: 316px;
+  bottom: 28px;
+  height: 170px;
+  background: var(--panel);
+  border-top: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  display: none;
+  flex-direction: column;
+  z-index: 40;
+}
+.log-drawer.open { display: flex; }
+.log-drawer-head {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+.log-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* Modal for enlarged image */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 80;
+  padding: 24px;
+}
+.modal.open { display: flex; }
+.modal img { max-width: 92vw; max-height: 88vh; border-radius: 8px; border: 1px solid var(--border-strong); }
+
+@media (max-width: 1120px) {
+  .workbench { grid-template-columns: 230px minmax(0, 1fr) 268px; }
+  .log-drawer { left: 230px; right: 268px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP COMMAND BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="#4F8BFF" stroke-width="1.6"/>
+        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-28 12 12)" stroke="#38BDF8" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="2.2" fill="#E6EDF6"/>
+      </svg>
+      <span>Antigravity CAD Studio</span>
+      <span class="brand-sub">SOLIDWORKS + Multi-CAD</span>
+    </div>
+
+    <div class="topbar-group">
+      <label style="font-size:11px;color:var(--text-dim);">Engine</label>
+      <select id="engineSelect" title="Select active CAD engine">
+        <option value="solidworks">SOLIDWORKS</option>
+        <option value="autocad">AutoCAD</option>
+        <option value="inventor">Autodesk Inventor</option>
+        <option value="solidedge">Siemens Solid Edge</option>
+        <option value="rhino">Rhino 3D</option>
+        <option value="freecad">FreeCAD</option>
+        <option value="blender">Blender</option>
+        <option value="openscad">OpenSCAD</option>
+      </select>
+      <button id="btnLaunchCad" title="Launch or attach to the selected CAD application">Launch CAD</button>
+      <button id="btnRefreshSummary" title="Pull active document summary from CAD">Sync Doc</button>
+    </div>
+
+    <div class="topbar-group">
+      <div class="bridge-pill" id="bridgePill" title="Configure local AntigravityCADBridge.exe URL">
+        <span class="dot" id="bridgeDot"></span>
+        <span class="mono" id="bridgeLabel">Bridge: checking...</span>
+      </div>
+      <button id="btnTheme" title="Toggle Dark / Light Drafting Theme">Light</button>
+      <button class="primary" id="btnDownloadSelf" title="Save this standalone HTML application to your computer">Download HTML</button>
+    </div>
+
+    <div class="popover" id="bridgePopover">
+      <div class="popover-title">Local CAD Bridge Connection</div>
+      <div style="font-size:11px;color:var(--text-dim);">
+        Run <span class="mono">AntigravityCADBridge.exe</span> on Windows to connect live SOLIDWORKS, AutoCAD, Inventor, Solid Edge, Rhino, FreeCAD, Blender, and OpenSCAD.
+      </div>
+      <div class="popover-row">
+        <input type="text" id="bridgeUrlInput" value="http://127.0.0.1:18420" class="mono">
+        <button class="primary" id="btnReconnectBridge">Connect</button>
+      </div>
+      <div id="bridgePopoverInfo" style="margin-top:8px;font-size:11px;color:var(--text-dim);"></div>
+    </div>
+  </header>
+
+  <!-- WORKBENCH -->
+  <div class="workbench">
+    <!-- LEFT RAIL -->
+    <aside class="rail rail-left">
+      <div class="section">
+        <div class="section-head">
+          <span>CAD Engines</span>
+          <button class="ghost" id="btnRefreshEngines" style="padding:2px 6px;font-size:11px;">Refresh</button>
+        </div>
+        <div class="engine-list" id="engineList"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head">
+          <span id="treeHeading">Document Tree / Layers</span>
+          <span class="mono" id="treeCount" style="font-size:10.5px;">0</span>
+        </div>
+        <div class="tree-list" id="treeList">
+          <div style="font-size:11.5px;color:var(--text-muted);">Connect CAD or load a model to view features/layers.</div>
+        </div>
+      </div>
+
+      <div class="section" style="border-bottom:none;">
+        <div class="section-head">
+          <span>Local CAD &amp; Presets</span>
+        </div>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" hidden accept=".stl,.obj,.ply,.dxf,.step,.stp,.igs,.iges,.sldprt,.sldasm,.dwg">
+          <div class="dropzone-title">Drop CAD file or Browse</div>
+          <div class="dropzone-sub">STL, OBJ, PLY, DXF, STEP, IGES, SLDPRT, DWG</div>
+        </div>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE -->
+    <main class="center">
+      <div class="tabs">
+        <button class="tab active" data-tab="viewport">3D Viewport</button>
+        <button class="tab" data-tab="renders">Live CAD Render</button>
+        <button class="tab" data-tab="code">Code &amp; Command Studio</button>
+        <button class="tab" data-tab="api">API Explorer</button>
+      </div>
+
+      <!-- TAB 1: 3D VIEWPORT -->
+      <div class="tab-panel active" id="tab-viewport">
+        <div class="viewport-wrap" id="viewportWrap">
+          <canvas id="glCanvas"></canvas>
+          <canvas id="fallbackCanvas" style="display:none;"></canvas>
+          <canvas id="triadCanvas" width="84" height="84"></canvas>
+
+          <div class="dock">
+            <button data-cam="iso">ISO</button>
+            <button data-cam="front">FRONT</button>
+            <button data-cam="top">TOP</button>
+            <button data-cam="right">RIGHT</button>
+            <button data-cam="back">BACK</button>
+            <button data-cam="left">LEFT</button>
+            <div class="dock-sep"></div>
+            <button id="btnShadeMode">SHADED</button>
+            <button id="btnGridToggle" class="on">GRID</button>
+            <button id="btnBboxToggle">BBOX</button>
+            <button id="btnFitView">FIT</button>
+            <div class="dock-sep"></div>
+            <button class="primary" id="btnSyncStl" title="Export active SOLIDWORKS geometry as STL and load into this 3D viewport">Sync 3D from CAD</button>
+          </div>
+
+          <div class="viewport-banner" id="viewportBanner" style="display:none;"></div>
+        </div>
+
+        <div class="telemetry-bar">
+          <div class="telemetry-items mono">
+            <span>SIZE: <b id="telSize">-</b></span>
+            <span>VOL: <b id="telVol">-</b></span>
+            <span>AREA/MASS: <b id="telArea">-</b></span>
+            <span>TRIS: <b id="telTris">-</b></span>
+            <span>SOURCE: <b id="telSource">Preset: Bolt Flange</b></span>
+          </div>
+          <span class="mono telemetry-hint" style="font-size:10.5px;">Drag: Orbit · Shift+Drag / Right: Pan · Scroll: Zoom</span>
+        </div>
+      </div>
+
+      <!-- TAB 2: LIVE CAD RENDER -->
+      <div class="tab-panel" id="tab-renders">
+        <div class="render-toolbar">
+          <div class="view-checks" id="renderViewChecks">
+            <label><input type="checkbox" value="isometric" checked> Isometric</label>
+            <label><input type="checkbox" value="front" checked> Front</label>
+            <label><input type="checkbox" value="top"> Top</label>
+            <label><input type="checkbox" value="right"> Right</label>
+            <label><input type="checkbox" value="back"> Back</label>
+            <label><input type="checkbox" value="left"> Left</label>
+            <label><input type="checkbox" value="trimetric"> Trimetric</label>
+            <label><input type="checkbox" value="current"> Current</label>
+          </div>
+          <button class="primary" id="btnCaptureViews">Capture Live CAD Views</button>
+        </div>
+        <div class="render-grid" id="renderGrid">
+          <div style="color:var(--text-dim);font-size:12px;">Click "Capture Live CAD Views" while SOLIDWORKS has an open part or assembly to pull real viewport renders.</div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CODE & COMMAND STUDIO -->
+      <div class="tab-panel" id="tab-code">
+        <div class="code-toolbar">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <label style="font-size:11px;color:var(--text-dim);">Mode</label>
+            <select id="execMode">
+              <option value="python">Python COM</option>
+              <option value="command">CAD Command (.scr / RunScript)</option>
+            </select>
+            <button id="btnLoadSwScript">Preset -> SOLIDWORKS .py</button>
+            <button id="btnLoadAcadScript">Preset -> AutoCAD .scr</button>
+          </div>
+          <button class="primary" id="btnRunCode">Run in CAD (Ctrl+Enter)</button>
+        </div>
+        <div class="code-split">
+          <textarea id="codeEditor" spellcheck="false"></textarea>
+          <div class="code-output" id="codeOutput">Ready. Write SOLIDWORKS `cad.*` Python or AutoCAD commands and press Ctrl+Enter.</div>
+        </div>
+      </div>
+
+      <!-- TAB 4: API EXPLORER -->
+      <div class="tab-panel" id="tab-api">
+        <div class="api-searchbar">
+          <input type="text" id="apiQueryInput" placeholder="Search SOLIDWORKS TypeLib (e.g., FeatureExtrusion3, IModelDoc2.Save3, swEndCondBlind)">
+          <button class="primary" id="btnSearchApi">Search API</button>
+        </div>
+        <div class="api-results" id="apiResults">
+          <div style="color:var(--text-dim);font-size:12px;">Searches the installed SOLIDWORKS TypeLib via the local bridge (works even with SOLIDWORKS closed).</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="rail rail-right">
+      <div class="section">
+        <div class="section-head"><span>Telemetry &amp; Document</span></div>
+        <div class="kv-grid" id="docKvGrid">
+          <div class="kv-k">Source</div><div class="kv-v mono" id="kvSource">Parametric Preset</div>
+          <div class="kv-k">Document</div><div class="kv-v" id="kvDocTitle">Bolt Flange</div>
+          <div class="kv-k">Type / Units</div><div class="kv-v mono" id="kvTypeUnits">Mesh / mm</div>
+          <div class="kv-k">Material</div><div class="kv-v" id="kvMaterial">-</div>
+          <div class="kv-k">Mass</div><div class="kv-v mono" id="kvMass">-</div>
+          <div class="kv-k">Path</div><div class="kv-v mono" id="kvPath" title="">Standalone</div>
+        </div>
+      </div>
+
+      <div class="section" id="parametricSection">
+        <div class="section-head">
+          <span id="paramTitle">Parametric Dimensions</span>
+          <button class="primary" id="btnPushPresetToCad" style="padding:2px 8px;font-size:11px;">Push to CAD</button>
+        </div>
+        <div id="parametricControls"></div>
+      </div>
+
+      <div class="section" id="liveVarsSection" style="display:none;">
+        <div class="section-head">
+          <span>CAD Global Variables</span>
+          <button class="primary" id="btnRebuildVars" style="padding:2px 8px;font-size:11px;">Rebuild</button>
+        </div>
+        <div id="liveVarsList"></div>
+      </div>
+
+      <div class="section" id="featureDetailSection" style="display:none;">
+        <div class="section-head">
+          <span>Selected Feature</span>
+          <span class="mono" id="featDetailType" style="font-size:10.5px;"></span>
+        </div>
+        <div id="featureDetailBody" style="font-size:11.5px;"></div>
+      </div>
+
+      <div class="section" style="border-bottom:none;">
+        <div class="section-head"><span>Save &amp; Export</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <input type="text" id="savePathInput" placeholder="e.g. flange_120.step or part.sldprt" value="antigravity_part.step">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-dim);">
+            <input type="checkbox" id="saveOverwrite"> Overwrite existing file
+          </label>
+          <button class="primary" id="btnCadSaveExport">Save / Export from Live CAD</button>
+          <div style="height:1px;background:var(--border);margin:4px 0;"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button id="btnExportStl">Export .STL</button>
+            <button id="btnExportPy">Export .PY</button>
+            <button id="btnExportScr">Export .SCR</button>
+            <button id="btnExportHtml2">Export .HTML</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- STATUS BAR -->
+  <footer class="statusbar">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span class="mono" id="statusBridge">Bridge: offline (standalone mode active)</span>
+      <span class="mono" id="statusEngine">Engine: solidworks</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span class="mono" id="statusCam">AZ 38° · EL 28° · ZOOM 1.00×</span>
+      <button class="ghost" id="btnToggleLog" style="padding:1px 7px;font-size:11px;">Event Log (<span id="logCount">0</span>)</button>
+    </div>
+  </footer>
+</div>
+
+<div class="log-drawer" id="logDrawer">
+  <div class="log-drawer-head">
+    <span>Bridge &amp; Studio Event Log</span>
+    <button class="ghost" id="btnClearLog" style="padding:1px 6px;font-size:11px;">Clear</button>
+  </div>
+  <div class="log-body" id="logBody"></div>
+</div>
+
+<div class="modal" id="imgModal">
+  <img id="imgModalEl" src="" alt="CAD Render">
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ------------------------------------------------------------------ *
+   * State & Logging
+   * ------------------------------------------------------------------ */
+  const defaultBridgeOrigin = (window.location.protocol.startsWith("http") && (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost"))
+    ? window.location.origin
+    : (localStorage.getItem("agy_bridge_url") || "http://127.0.0.1:18420");
+  const state = {
+    bridgeUrl: defaultBridgeOrigin,
+    bridgeOnline: false,
+    bridgeLatencyMs: null,
+    engines: [
+      { id: "solidworks", name: "SOLIDWORKS", kind: "com", installed: false, running: false },
+      { id: "autocad", name: "AutoCAD", kind: "com", installed: false, running: false },
+      { id: "inventor", name: "Autodesk Inventor", kind: "com", installed: false, running: false },
+      { id: "solidedge", name: "Siemens Solid Edge", kind: "com", installed: false, running: false },
+      { id: "rhino", name: "Rhino 3D", kind: "com", installed: false, running: false },
+      { id: "freecad", name: "FreeCAD", kind: "cli", installed: false, running: false },
+      { id: "blender", name: "Blender", kind: "cli", installed: false, running: false },
+      { id: "openscad", name: "OpenSCAD", kind: "cli", installed: false, running: false }
+    ],
+    activeEngine: "solidworks",
+    presetId: "flange",
+    presetParams: {},
+    mesh: { positions: new Float32Array(0), normals: new Float32Array(0), lines: null, bbox: [0,0,0], min: [0,0,0], max: [0,0,0], tris: 0, volumeMm3: 0, areaMm2: 0 },
+    shadeMode: "shaded", // shaded | wire | xray
+    showGrid: true,
+    showBbox: false,
+    cam: { yaw: 0.66, pitch: 0.49, dist: 260, target: [0, 0, 0] },
+    docSummary: null,
+    logs: []
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function logEvent(msg, level = "info") {
+    const ts = new Date().toLocaleTimeString();
+    state.logs.push({ ts, msg, level });
+    if (state.logs.length > 250) state.logs.shift();
+    $("logCount").textContent = String(state.logs.length);
+    const body = $("logBody");
+    const line = document.createElement("div");
+    line.style.color = level === "err" ? "var(--red)" : level === "ok" ? "var(--green)" : level === "warn" ? "var(--amber)" : "var(--text-dim)";
+    line.textContent = `[${ts}] ${msg}`;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Parametric Mesh Generators (Pure JS Manifold Triangle Meshes)
+   * ------------------------------------------------------------------ */
+  const PRESETS = {
+    flange: {
+      name: "Bolt Flange",
+      params: [
+        { key: "od", label: "Outer Dia (mm)", min: 50, max: 250, step: 2, val: 120 },
+        { key: "bore", label: "Bore Dia (mm)", min: 15, max: 120, step: 2, val: 48 },
+        { key: "thick", label: "Flange Thick (mm)", min: 6, max: 40, step: 1, val: 14 },
+        { key: "hubOd", label: "Hub Dia (mm)", min: 30, max: 160, step: 2, val: 74 },
+        { key: "hubH", label: "Hub Height (mm)", min: 0, max: 50, step: 1, val: 16 },
+        { key: "holes", label: "Bolt Holes", min: 3, max: 12, step: 1, val: 6 }
+      ],
+      buildMesh(p) {
+        const tris = [];
+        const od = Math.max(p.od, p.bore + 16);
+        const hubOd = Math.min(Math.max(p.hubOd, p.bore + 8), od - 6);
+        addHollowCylinder(tris, p.bore / 2, od / 2, 0, p.thick, 48);
+        if (p.hubH > 0.5) addHollowCylinder(tris, p.bore / 2, hubOd / 2, p.thick, p.thick + p.hubH, 48);
+        const bcd = (od + hubOd) / 2;
+        const holeR = Math.max(3, Math.min(8, (od - hubOd) * 0.22));
+        for (let i = 0; i < Math.round(p.holes); i++) {
+          const a = (2 * Math.PI * i) / Math.round(p.holes);
+          addCylinder(tris, holeR, -0.2, p.thick + 0.2, 16, Math.cos(a) * (bcd / 2), Math.sin(a) * (bcd / 2), true);
+        }
+        return tris;
+      },
+      swScript(p) {
+        const bcd = ((p.od + p.hubOd) / 2).toFixed(1);
+        const hd = (Math.max(6, Math.min(16, (p.od - p.hubOd) * 0.44))).toFixed(1);
+        return `cad.part("mm")\ncad.var("OD", ${p.od})\ncad.var("Bore", ${p.bore})\ncad.var("Thick", ${p.thick})\ncad.var("HubOD", ${p.hubOd})\ncad.var("HubH", ${p.hubH})\nwith cad.sketch("Top Plane", "Sk_Flange") as s:\n    s.circle(0, 0, ${p.od}, var="OD")\n    s.circle(0, 0, ${p.bore}, var="Bore")\ncad.extrude(${p.thick}, "Flange_Base", var="Thick")\n` +
+          (p.hubH > 0 ? `cad.plane("Top Plane", ${p.thick}, "Plane_Hub")\nwith cad.sketch("Plane_Hub", "Sk_Hub") as s:\n    s.circle(0, 0, ${p.hubOd}, var="HubOD")\n    s.circle(0, 0, ${p.bore}, var="Bore")\ncad.extrude(${p.hubH}, "Hub_Boss", var="HubH")\n` : "") +
+          `with cad.sketch("Top Plane", "Sk_Bolts") as s:\n    for i in range(${Math.round(p.holes)}):\n        a = 2 * math.pi * i / ${Math.round(p.holes)}\n        s.circle(${(bcd/2).toFixed(2)} * math.cos(a), ${(bcd/2).toFixed(2)} * math.sin(a), ${hd})\ncad.cut(${p.thick}, "Bolt_Holes", through_all=True)\nresult = cad.mass()`;
+      },
+      acadScript(p) {
+        const lines = ["_CIRCLE 0,0 " + (p.od / 2), "_CIRCLE 0,0 " + (p.bore / 2), "_CIRCLE 0,0 " + (p.hubOd / 2)];
+        const bcd = (p.od + p.hubOd) / 4;
+        const hr = Math.max(3, Math.min(8, (p.od - p.hubOd) * 0.22));
+        for (let i = 0; i < Math.round(p.holes); i++) {
+          const a = (2 * Math.PI * i) / Math.round(p.holes);
+          lines.push(`_CIRCLE ${(bcd * Math.cos(a)).toFixed(3)},${(bcd * Math.sin(a)).toFixed(3)} ${hr.toFixed(3)}`);
+        }
+        lines.push("_ZOOM _E");
+        return lines.join("\n");
+      }
+    },
+    tube: {
+      name: "Hollow Tube",
+      params: [
+        { key: "w", label: "Width (mm)", min: 20, max: 160, step: 2, val: 60 },
+        { key: "h", label: "Height (mm)", min: 20, max: 160, step: 2, val: 60 },
+        { key: "wall", label: "Wall (mm)", min: 2, max: 20, step: 1, val: 6 },
+        { key: "len", label: "Length (mm)", min: 30, max: 300, step: 5, val: 160 }
+      ],
+      buildMesh(p) {
+        const tris = [];
+        const w = p.w, h = p.h, wall = Math.min(p.wall, Math.min(w, h) / 2 - 2), L = p.len;
+        const iw = w - 2 * wall, ih = h - 2 * wall;
+        // Build 4 perimeter walls cleanly along Z (-L/2..L/2)
+        addBox(tris, -w / 2, -h / 2, -L / 2, w, wall, L);
+        addBox(tris, -w / 2, h / 2 - wall, -L / 2, w, wall, L);
+        addBox(tris, -w / 2, -ih / 2, -L / 2, wall, ih, L);
+        addBox(tris, w / 2 - wall, -ih / 2, -L / 2, wall, ih, L);
+        return tris;
+      },
+      swScript(p) {
+        return `cad.part("mm")\ncad.var("W", ${p.w})\ncad.var("H", ${p.h})\ncad.var("Wall", ${p.wall})\ncad.var("Len", ${p.len})\nwith cad.sketch("Front Plane", "Sk_Tube") as s:\n    s.rect(0, 0, ${p.w}, ${p.h}, var_w="W", var_h="H")\n    s.rect(0, 0, ${Math.max(4, p.w - 2 * p.wall)}, ${Math.max(4, p.h - 2 * p.wall)})\ncad.extrude(${p.len}, "Tube_Body", both=True, var="Len")\nresult = cad.mass()`;
+      },
+      acadScript(p) {
+        const iw = Math.max(4, p.w - 2 * p.wall) / 2, ih = Math.max(4, p.h - 2 * p.wall) / 2;
+        return `_RECTANG ${-p.w/2},${-p.h/2} ${p.w/2},${p.h/2}\n_RECTANG ${-iw},${-ih} ${iw},${ih}\n_ZOOM _E`;
+      }
+    },
+    bracket: {
+      name: "L-Bracket",
+      params: [
+        { key: "baseL", label: "Base Length (mm)", min: 40, max: 200, step: 5, val: 100 },
+        { key: "armH", label: "Arm Height (mm)", min: 40, max: 200, step: 5, val: 90 },
+        { key: "width", label: "Width (mm)", min: 20, max: 140, step: 5, val: 50 },
+        { key: "thick", label: "Thickness (mm)", min: 4, max: 24, step: 1, val: 10 }
+      ],
+      buildMesh(p) {
+        const tris = [];
+        addBox(tris, -p.baseL / 2, -p.width / 2, 0, p.baseL, p.width, p.thick);
+        addBox(tris, -p.baseL / 2, -p.width / 2, p.thick, p.thick, p.width, p.armH - p.thick);
+        // Gusset rib
+        const rw = Math.min(p.thick, p.width * 0.4);
+        const rx0 = -p.baseL / 2 + p.thick;
+        const rx1 = rx0 + Math.min(p.baseL - p.thick * 1.4, p.armH * 0.45);
+        const rz0 = p.thick;
+        const rz1 = rz0 + Math.min(p.armH - p.thick * 1.4, p.baseL * 0.45);
+        addWedge(tris, rx0, rx1, -rw / 2, rw / 2, rz0, rz1);
+        return tris;
+      },
+      swScript(p) {
+        return `cad.part("mm")\ncad.var("BaseL", ${p.baseL})\ncad.var("ArmH", ${p.armH})\ncad.var("Width", ${p.width})\ncad.var("Thick", ${p.thick})\nwith cad.sketch("Front Plane", "Sk_L") as s:\n    s.polyline([(0,0),(${p.baseL},0),(${p.baseL},${p.thick}),(${p.thick},${p.thick}),(${p.thick},${p.armH}),(0,${p.armH})])\ncad.extrude(${p.width}, "Bracket_Body", both=True, var="Width")\nresult = cad.mass()`;
+      },
+      acadScript(p) {
+        return `_PLINE 0,0 ${p.baseL},0 ${p.baseL},${p.thick} ${p.thick},${p.thick} ${p.thick},${p.armH} 0,${p.armH} _C\n_ZOOM _E`;
+      }
+    },
+    gear: {
+      name: "Spur Gear",
+      params: [
+        { key: "teeth", label: "Teeth Count", min: 8, max: 40, step: 1, val: 18 },
+        { key: "mod", label: "Module (mm)", min: 2, max: 10, step: 0.5, val: 4.5 },
+        { key: "bore", label: "Shaft Bore (mm)", min: 8, max: 60, step: 2, val: 20 },
+        { key: "thick", label: "Face Width (mm)", min: 6, max: 40, step: 1, val: 16 }
+      ],
+      buildMesh(p) {
+        const tris = [];
+        const z = Math.round(p.teeth), m = p.mod;
+        const rPitch = (z * m) / 2;
+        const rRoot = Math.max(p.bore / 2 + 4, rPitch - 1.25 * m);
+        const rTip = rPitch + 1.0 * m;
+        const boreR = Math.min(p.bore / 2, rRoot - 3);
+        const pts = [];
+        const steps = z * 4;
+        for (let i = 0; i < steps; i++) {
+          const idx = i % 4;
+          const a = (2 * Math.PI * i) / steps;
+          const r = (idx === 1 || idx === 2) ? rTip : rRoot;
+          pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+        }
+        addExtrudedRingPolygon(tris, pts, boreR, 0, p.thick);
+        return tris;
+      },
+      swScript(p) {
+        const z = Math.round(p.teeth), m = p.mod;
+        const rp = (z * m) / 2, rr = Math.max(p.bore / 2 + 4, rp - 1.25 * m), rt = rp + m;
+        return `cad.part("mm")\nz, rr, rt, bore, t = ${z}, ${rr.toFixed(2)}, ${rt.toFixed(2)}, ${p.bore}, ${p.thick}\npts = []\nfor i in range(z * 4):\n    a = 2 * math.pi * i / (z * 4)\n    r = rt if (i % 4 in (1, 2)) else rr\n    pts.append((r * math.cos(a), r * math.sin(a)))\nwith cad.sketch("Top Plane", "Sk_Gear") as s:\n    s.polyline(pts)\n    s.circle(0, 0, bore)\ncad.extrude(t, "Gear_Body")\nresult = cad.mass()`;
+      },
+      acadScript(p) {
+        const z = Math.round(p.teeth), m = p.mod;
+        const rp = (z * m) / 2, rr = Math.max(p.bore / 2 + 4, rp - 1.25 * m), rt = rp + m;
+        const pts = [];
+        for (let i = 0; i < z * 4; i++) {
+          const a = (2 * Math.PI * i) / (z * 4);
+          const r = (i % 4 === 1 || i % 4 === 2) ? rt : rr;
+          pts.push(`${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`);
+        }
+        return `_PLINE ${pts.join(" ")} _C\n_CIRCLE 0,0 ${(p.bore/2).toFixed(2)}\n_ZOOM _E`;
+      }
+    },
+    enclosure: {
+      name: "Enclosure Box",
+      params: [
+        { key: "w", label: "Width (mm)", min: 50, max: 240, step: 5, val: 120 },
+        { key: "d", label: "Depth (mm)", min: 40, max: 200, step: 5, val: 85 },
+        { key: "h", label: "Height (mm)", min: 20, max: 120, step: 2, val: 44 },
+        { key: "wall", label: "Wall (mm)", min: 2, max: 10, step: 0.5, val: 3.5 }
+      ],
+      buildMesh(p) {
+        const tris = [];
+        const w = p.w, d = p.d, h = p.h, t = Math.min(p.wall, Math.min(w, d, h) / 3);
+        addBox(tris, -w / 2, -d / 2, 0, w, d, t);
+        addBox(tris, -w / 2, -d / 2, t, w, t, h - t);
+        addBox(tris, -w / 2, d / 2 - t, t, w, t, h - t);
+        addBox(tris, -w / 2, -d / 2 + t, t, t, d - 2 * t, h - t);
+        addBox(tris, w / 2 - t, -d / 2 + t, t, t, d - 2 * t, h - t);
+        return tris;
+      },
+      swScript(p) {
+        return `cad.part("mm")\ncad.var("W", ${p.w})\ncad.var("D", ${p.d})\ncad.var("H", ${p.h})\ncad.var("Wall", ${p.wall})\nwith cad.sketch("Top Plane", "Sk_Outer") as s:\n    s.rect(0, 0, ${p.w}, ${p.d}, var_w="W", var_h="D")\ncad.extrude(${p.h}, "Shell_Block", var="H")\ncad.plane("Top Plane", ${p.h}, "Plane_Top")\nwith cad.sketch("Plane_Top", "Sk_Cavity") as s:\n    s.rect(0, 0, ${Math.max(10, p.w - 2 * p.wall)}, ${Math.max(10, p.d - 2 * p.wall)})\ncad.cut(${Math.max(5, p.h - p.wall)}, "Pocket", reverse=True)\nresult = cad.mass()`;
+      },
+      acadScript(p) {
+        const iw = Math.max(10, p.w - 2 * p.wall) / 2, id = Math.max(10, p.d - 2 * p.wall) / 2;
+        return `_RECTANG ${-p.w/2},${-p.d/2} ${p.w/2},${p.d/2}\n_RECTANG ${-iw},${-id} ${iw},${id}\n_ZOOM _E`;
+      }
+    }
+  };
+
+  function pushTri(tris, ax, ay, az, bx, by, bz, cx, cy, cz) {
+    tris.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+  }
+  function pushQuad(tris, a, b, c, d) {
+    pushTri(tris, a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    pushTri(tris, a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+  }
+  function addBox(tris, x, y, z, w, d, h) {
+    const x2 = x + w, y2 = y + d, z2 = z + h;
+    pushQuad(tris, [x, y, z], [x2, y, z], [x2, y2, z], [x, y2, z]);
+    pushQuad(tris, [x, y, z2], [x, y2, z2], [x2, y2, z2], [x2, y, z2]);
+    pushQuad(tris, [x, y, z], [x, y, z2], [x2, y, z2], [x2, y, z]);
+    pushQuad(tris, [x, y2, z], [x2, y2, z], [x2, y2, z2], [x, y2, z2]);
+    pushQuad(tris, [x, y, z], [x, y2, z], [x, y2, z2], [x, y, z2]);
+    pushQuad(tris, [x2, y, z], [x2, y, z2], [x2, y2, z2], [x2, y2, z]);
+  }
+  function addWedge(tris, x0, x1, y0, y1, z0, z1) {
+    pushQuad(tris, [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]);
+    pushQuad(tris, [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]);
+    pushQuad(tris, [x0, y0, z1], [x0, y1, z1], [x1, y1, z0], [x1, y0, z0]);
+    pushTri(tris, x0, y0, z0, x0, y0, z1, x1, y0, z0);
+    pushTri(tris, x0, y1, z0, x1, y1, z0, x0, y1, z1);
+  }
+  function addCylinder(tris, r, z0, z1, segs, ox = 0, oy = 0, invert = false) {
+    for (let i = 0; i < segs; i++) {
+      const a0 = (2 * Math.PI * i) / segs, a1 = (2 * Math.PI * (i + 1)) / segs;
+      const x0 = ox + r * Math.cos(a0), y0 = oy + r * Math.sin(a0);
+      const x1 = ox + r * Math.cos(a1), y1 = oy + r * Math.sin(a1);
+      if (!invert) {
+        pushQuad(tris, [x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]);
+        pushTri(tris, ox, oy, z1, x0, y0, z1, x1, y1, z1);
+        pushTri(tris, ox, oy, z0, x1, y1, z0, x0, y0, z0);
+      } else {
+        pushQuad(tris, [x1, y1, z0], [x0, y0, z0], [x0, y0, z1], [x1, y1, z1]);
+      }
+    }
+  }
+  function addHollowCylinder(tris, rIn, rOut, z0, z1, segs) {
+    for (let i = 0; i < segs; i++) {
+      const a0 = (2 * Math.PI * i) / segs, a1 = (2 * Math.PI * (i + 1)) / segs;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const ix0 = rIn * c0, iy0 = rIn * s0, ix1 = rIn * c1, iy1 = rIn * s1;
+      const ox0 = rOut * c0, oy0 = rOut * s0, ox1 = rOut * c1, oy1 = rOut * s1;
+      pushQuad(tris, [ox0, oy0, z0], [ox1, oy1, z0], [ox1, oy1, z1], [ox0, oy0, z1]);
+      pushQuad(tris, [ix1, iy1, z0], [ix0, iy0, z0], [ix0, iy0, z1], [ix1, iy1, z1]);
+      pushQuad(tris, [ix0, iy0, z1], [ox0, oy0, z1], [ox1, oy1, z1], [ix1, iy1, z1]);
+      pushQuad(tris, [ox0, oy0, z0], [ix0, iy0, z0], [ix1, iy1, z0], [ox1, oy1, z0]);
+    }
+  }
+  function addExtrudedRingPolygon(tris, pts, rIn, z0, z1) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const [ox0, oy0] = pts[i], [ox1, oy1] = pts[(i + 1) % n];
+      const a0 = Math.atan2(oy0, ox0), a1 = Math.atan2(oy1, ox1);
+      const ix0 = rIn * Math.cos(a0), iy0 = rIn * Math.sin(a0);
+      const ix1 = rIn * Math.cos(a1), iy1 = rIn * Math.sin(a1);
+      pushQuad(tris, [ox0, oy0, z0], [ox1, oy1, z0], [ox1, oy1, z1], [ox0, oy0, z1]);
+      pushQuad(tris, [ix1, iy1, z0], [ix0, iy0, z0], [ix0, iy0, z1], [ix1, iy1, z1]);
+      pushQuad(tris, [ix0, iy0, z1], [ox0, oy0, z1], [ox1, oy1, z1], [ix1, iy1, z1]);
+      pushQuad(tris, [ox0, oy0, z0], [ix0, iy0, z0], [ix1, iy1, z0], [ox1, oy1, z0]);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Mesh Builder & Client-Side CAD Parsers (STL, OBJ, PLY, DXF, STEP)
+   * ------------------------------------------------------------------ */
+  function compileTriangles(rawTris, lines = null) {
+    const count = Math.floor(rawTris.length / 9);
+    const pos = new Float32Array(count * 9);
+    const norm = new Float32Array(count * 9);
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    let vol = 0, area = 0;
+
+    for (let i = 0; i < count; i++) {
+      const k = i * 9;
+      const ax = rawTris[k], ay = rawTris[k + 1], az = rawTris[k + 2];
+      const bx = rawTris[k + 3], by = rawTris[k + 4], bz = rawTris[k + 5];
+      const cx = rawTris[k + 6], cy = rawTris[k + 7], cz = rawTris[k + 8];
+      pos[k] = ax; pos[k + 1] = ay; pos[k + 2] = az;
+      pos[k + 3] = bx; pos[k + 4] = by; pos[k + 5] = bz;
+      pos[k + 6] = cx; pos[k + 7] = cy; pos[k + 8] = cz;
+
+      const ux = bx - ax, uy = by - ay, uz = bz - az;
+      const vx = cx - ax, vy = cy - ay, vz = cz - az;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      area += 0.5 * len;
+      vol += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
+      nx /= len; ny /= len; nz /= len;
+      norm[k] = nx; norm[k + 1] = ny; norm[k + 2] = nz;
+      norm[k + 3] = nx; norm[k + 4] = ny; norm[k + 5] = nz;
+      norm[k + 6] = nx; norm[k + 7] = ny; norm[k + 8] = nz;
+
+      for (const [x, y, z] of [[ax, ay, az], [bx, by, bz], [cx, cy, cz]]) {
+        if (x < min[0]) min[0] = x; if (y < min[1]) min[1] = y; if (z < min[2]) min[2] = z;
+        if (x > max[0]) max[0] = x; if (y > max[1]) max[1] = y; if (z > max[2]) max[2] = z;
+      }
+    }
+
+    if (lines && lines.length > 0 && count === 0) {
+      for (let i = 0; i < lines.length; i += 3) {
+        const x = lines[i], y = lines[i + 1], z = lines[i + 2];
+        if (x < min[0]) min[0] = x; if (y < min[1]) min[1] = y; if (z < min[2]) min[2] = z;
+        if (x > max[0]) max[0] = x; if (y > max[1]) max[1] = y; if (z > max[2]) max[2] = z;
+      }
+    }
+    if (!Number.isFinite(min[0])) { min[0] = min[1] = min[2] = -25; max[0] = max[1] = max[2] = 25; }
+
+    return {
+      positions: pos,
+      normals: norm,
+      lines: lines ? new Float32Array(lines) : null,
+      min,
+      max,
+      bbox: [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
+      tris: count,
+      volumeMm3: Math.abs(vol),
+      areaMm2: area
+    };
+  }
+
+  function parseSTLBuffer(buffer) {
+    const dv = new DataView(buffer);
+    if (buffer.byteLength >= 84) {
+      const triCount = dv.getUint32(80, true);
+      if (84 + triCount * 50 === buffer.byteLength) {
+        const out = new Array(triCount * 9);
+        let off = 84, j = 0;
+        for (let i = 0; i < triCount; i++) {
+          off += 12; // skip stored normal
+          for (let v = 0; v < 9; v++) {
+            out[j++] = dv.getFloat32(off, true);
+            off += 4;
+          }
+          off += 2;
+        }
+        return compileTriangles(out);
+      }
+    }
+    const text = new TextDecoder().decode(buffer);
+    const out = [];
+    const re = /vertex\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      out.push(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
+    }
+    return compileTriangles(out);
+  }
+
+  function parseOBJText(text) {
+    const verts = [];
+    const out = [];
+    const groups = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const s = raw.trim();
+      if (s.startsWith("v ")) {
+        const p = s.split(/\s+/);
+        if (p.length >= 4) verts.push([parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3])]);
+      } else if (s.startsWith("f ")) {
+        const idx = s.slice(2).trim().split(/\s+/).map((tok) => {
+          const n = parseInt(tok.split("/")[0], 10);
+          return n < 0 ? verts.length + n : n - 1;
+        });
+        for (let i = 1; i + 1 < idx.length; i++) {
+          const a = verts[idx[0]], b = verts[idx[i]], c = verts[idx[i + 1]];
+          if (a && b && c) out.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        }
+      } else if (s.startsWith("o ") || s.startsWith("g ")) {
+        groups.push(s.slice(2).trim());
+      }
+    }
+    return { mesh: compileTriangles(out), groups };
+  }
+
+  function parsePLYText(text) {
+    const lines = text.split(/\r?\n/);
+    let vCount = 0, fCount = 0, headerEnd = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i].trim();
+      if (s.startsWith("element vertex")) vCount = parseInt(s.split(/\s+/)[2], 10);
+      else if (s.startsWith("element face")) fCount = parseInt(s.split(/\s+/)[2], 10);
+      else if (s === "end_header") { headerEnd = i + 1; break; }
+    }
+    const verts = [];
+    for (let i = 0; i < vCount && headerEnd + i < lines.length; i++) {
+      const p = lines[headerEnd + i].trim().split(/\s+/);
+      if (p.length >= 3) verts.push([parseFloat(p[0]), parseFloat(p[1]), parseFloat(p[2])]);
+    }
+    const out = [];
+    for (let i = 0; i < fCount && headerEnd + vCount + i < lines.length; i++) {
+      const p = lines[headerEnd + vCount + i].trim().split(/\s+/).map(Number);
+      const n = p[0];
+      for (let k = 1; k + 1 < n; k++) {
+        const a = verts[p[1]], b = verts[p[1 + k]], c = verts[p[2 + k]];
+        if (a && b && c) out.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+      }
+    }
+    return compileTriangles(out);
+  }
+
+  function parseDXFText(text) {
+    const lines = text.split(/\r?\n/);
+    const segs = [];
+    const tris = [];
+    const layers = new Set();
+    let inEntities = false;
+    let cur = null;
+
+    function flushEntity(e) {
+      if (!e) return;
+      if (e.layer) layers.add(e.layer);
+      if (e.type === "LINE") {
+        segs.push(e.x0 || 0, e.y0 || 0, e.z0 || 0, e.x1 || 0, e.y1 || 0, e.z1 || 0);
+      } else if (e.type === "CIRCLE") {
+        const cx = e.x0 || 0, cy = e.y0 || 0, cz = e.z0 || 0, r = e.r || 10;
+        for (let i = 0; i < 48; i++) {
+          const a0 = (2 * Math.PI * i) / 48, a1 = (2 * Math.PI * (i + 1)) / 48;
+          segs.push(cx + r * Math.cos(a0), cy + r * Math.sin(a0), cz, cx + r * Math.cos(a1), cy + r * Math.sin(a1), cz);
+        }
+      } else if (e.type === "ARC") {
+        const cx = e.x0 || 0, cy = e.y0 || 0, cz = e.z0 || 0, r = e.r || 10;
+        let aStart = ((e.a0 || 0) * Math.PI) / 180, aEnd = ((e.a1 || 360) * Math.PI) / 180;
+        if (aEnd <= aStart) aEnd += 2 * Math.PI;
+        for (let i = 0; i < 32; i++) {
+          const t0 = aStart + ((aEnd - aStart) * i) / 32;
+          const t1 = aStart + ((aEnd - aStart) * (i + 1)) / 32;
+          segs.push(cx + r * Math.cos(t0), cy + r * Math.sin(t0), cz, cx + r * Math.cos(t1), cy + r * Math.sin(t1), cz);
+        }
+      } else if (e.type === "LWPOLYLINE" && e.pts && e.pts.length > 1) {
+        const n = e.pts.length;
+        for (let i = 0; i < n - 1; i++) {
+          segs.push(e.pts[i][0], e.pts[i][1], 0, e.pts[i + 1][0], e.pts[i + 1][1], 0);
+        }
+        if (e.closed && n > 2) {
+          segs.push(e.pts[n - 1][0], e.pts[n - 1][1], 0, e.pts[0][0], e.pts[0][1], 0);
+        }
+      } else if (e.type === "3DFACE") {
+        pushTri(tris, e.x0 || 0, e.y0 || 0, e.z0 || 0, e.x1 || 0, e.y1 || 0, e.z1 || 0, e.x2 || 0, e.y2 || 0, e.z2 || 0);
+      }
+    }
+
+    for (let i = 0; i + 1 < lines.length; i += 2) {
+      const code = lines[i].trim(), val = lines[i + 1].trim();
+      if (code === "2" && val === "ENTITIES") { inEntities = true; continue; }
+      if (code === "0" && val === "ENDSEC") { flushEntity(cur); cur = null; inEntities = false; continue; }
+      if (!inEntities) continue;
+      if (code === "0") {
+        flushEntity(cur);
+        cur = { type: val, pts: [] };
+      } else if (cur) {
+        const num = parseFloat(val);
+        if (code === "8") cur.layer = val;
+        else if (code === "10") { cur.x0 = num; if (cur.type === "LWPOLYLINE") cur.pts.push([num, 0]); }
+        else if (code === "20") { cur.y0 = num; if (cur.type === "LWPOLYLINE" && cur.pts.length) cur.pts[cur.pts.length - 1][1] = num; }
+        else if (code === "30") cur.z0 = num;
+        else if (code === "11") cur.x1 = num;
+        else if (code === "21") cur.y1 = num;
+        else if (code === "31") cur.z1 = num;
+        else if (code === "12") cur.x2 = num;
+        else if (code === "22") cur.y2 = num;
+        else if (code === "32") cur.z2 = num;
+        else if (code === "40") cur.r = num;
+        else if (code === "50") cur.a0 = num;
+        else if (code === "51") cur.a1 = num;
+        else if (code === "70") cur.closed = (parseInt(val, 10) & 1) === 1;
+      }
+    }
+    return { mesh: compileTriangles(tris, segs), layers: Array.from(layers) };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * WebGL 1.0 Renderer + 2D Fallback + Triad Gizmo
+   * ------------------------------------------------------------------ */
+  const glCanvas = $("glCanvas");
+  const fbCanvas = $("fallbackCanvas");
+  const triadCanvas = $("triadCanvas");
+  let gl = glCanvas.getContext("webgl", { antialias: true, alpha: true }) || glCanvas.getContext("experimental-webgl");
+  let glProg = null, posBuf = null, normBuf = null, lineBuf = null, gridBuf = null, gridCount = 0;
+
+  function initWebGL() {
+    if (!gl) {
+      glCanvas.style.display = "none";
+      fbCanvas.style.display = "block";
+      logEvent("WebGL unavailable; using 2D Canvas CAD fallback.", "warn");
+      return;
+    }
+    const vsSrc = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      uniform mat4 uMVP;
+      uniform mat4 uModel;
+      varying vec3 vNorm;
+      varying vec3 vPos;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vPos = wp.xyz;
+        vNorm = mat3(uModel) * aNorm;
+        gl_Position = uMVP * vec4(aPos, 1.0);
+      }`;
+    const fsSrc = `
+      precision mediump float;
+      varying vec3 vNorm;
+      varying vec3 vPos;
+      uniform vec4 uColor;
+      uniform int uFlat;
+      void main() {
+        if (uFlat == 1) { gl_FragColor = uColor; return; }
+        vec3 N = normalize(vNorm);
+        vec3 L1 = normalize(vec3(0.55, 0.45, 0.72));
+        vec3 L2 = normalize(vec3(-0.65, -0.35, 0.25));
+        float d1 = abs(dot(N, L1));
+        float d2 = max(dot(N, L2), 0.0);
+        float hemi = 0.5 + 0.5 * N.z;
+        float shade = 0.24 + 0.56 * d1 + 0.16 * d2 + 0.14 * hemi;
+        gl_FragColor = vec4(uColor.rgb * shade, uColor.a);
+      }`;
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    }
+    glProg = gl.createProgram();
+    gl.attachShader(glProg, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(glProg, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(glProg);
+    gl.useProgram(glProg);
+    posBuf = gl.createBuffer();
+    normBuf = gl.createBuffer();
+    lineBuf = gl.createBuffer();
+    gridBuf = gl.createBuffer();
+
+    const gVerts = [];
+    for (let i = -10; i <= 10; i++) {
+      const v = i * 20;
+      gVerts.push(-200, v, 0, 200, v, 0);
+      gVerts.push(v, -200, 0, v, 200, 0);
+    }
+    gridCount = gVerts.length / 3;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(gVerts), gl.STATIC_DRAW);
+  }
+
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+  function mat4Persp(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    let xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+      1
+    ]);
+  }
+  function mat4Ident() {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+
+  function uploadMeshToGL() {
+    if (!gl) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, state.mesh.positions, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, state.mesh.normals, gl.STATIC_DRAW);
+    if (state.mesh.lines) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, state.mesh.lines, gl.STATIC_DRAW);
+    }
+  }
+
+  function fitCamera() {
+    const m = state.mesh;
+    const cx = (m.min[0] + m.max[0]) / 2;
+    const cy = (m.min[1] + m.max[1]) / 2;
+    const cz = (m.min[2] + m.max[2]) / 2;
+    const diag = Math.hypot(m.bbox[0], m.bbox[1], m.bbox[2]) || 80;
+    state.cam.target = [cx, cy, cz];
+    state.cam.dist = diag * 1.65;
+    renderScene();
+  }
+
+  function renderTriad(eyeDir) {
+    const ctx = triadCanvas.getContext("2d");
+    ctx.clearRect(0, 0, 84, 84);
+    const { yaw, pitch } = state.cam;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const proj = (vx, vy, vz) => {
+      const rx = -sy * vx + cy * vy;
+      const ry = -cp * sp * 0 + (cy * sp * vx + sy * sp * vy - cp * vz);
+      return [42 + rx * 26, 42 + ry * 26];
+    };
+    const axes = [
+      { v: [1, 0, 0], c: "#EF4444", l: "X" },
+      { v: [0, 1, 0], c: "#22C55E", l: "Y" },
+      { v: [0, 0, 1], c: "#4F8BFF", l: "Z" }
+    ];
+    ctx.font = "600 10px ui-monospace, monospace";
+    for (const ax of axes) {
+      const [px, py] = proj(...ax.v);
+      ctx.strokeStyle = ax.c;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(42, 42);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.fillStyle = ax.c;
+      ctx.fillText(ax.l, px + (px >= 42 ? 3 : -9), py + (py >= 42 ? 9 : -3));
+    }
+  }
+
+  function renderScene() {
+    const wrap = $("viewportWrap");
+    const w = Math.max(100, wrap.clientWidth);
+    const h = Math.max(100, wrap.clientHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const { yaw, pitch, dist, target } = state.cam;
+    const cp = Math.cos(pitch);
+    const eye = [
+      target[0] + dist * cp * Math.cos(yaw),
+      target[1] + dist * cp * Math.sin(yaw),
+      target[2] + dist * Math.sin(pitch)
+    ];
+    const up = Math.abs(pitch) > 1.54 ? [-Math.cos(yaw), -Math.sin(yaw), 0] : [0, 0, 1];
+    $("statusCam").textContent = `AZ ${Math.round((yaw * 180) / Math.PI)}° · EL ${Math.round((pitch * 180) / Math.PI)}° · DIST ${Math.round(dist)}mm`;
+    renderTriad(eye);
+
+    if (!gl) {
+      renderFallback2D(w, h, dpr, eye, target, up);
+      return;
+    }
+
+    if (glCanvas.width !== Math.floor(w * dpr) || glCanvas.height !== Math.floor(h * dpr)) {
+      glCanvas.width = Math.floor(w * dpr);
+      glCanvas.height = Math.floor(h * dpr);
+    }
+    gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    const proj = mat4Persp((42 * Math.PI) / 180, w / h, Math.max(0.5, dist * 0.01), dist * 25);
+    const view = mat4LookAt(eye, target, up);
+    const mvp = mat4Mul(proj, view);
+    const ident = mat4Ident();
+
+    gl.useProgram(glProg);
+    const aPos = gl.getAttribLocation(glProg, "aPos");
+    const aNorm = gl.getAttribLocation(glProg, "aNorm");
+    const uMVP = gl.getUniformLocation(glProg, "uMVP");
+    const uModel = gl.getUniformLocation(glProg, "uModel");
+    const uColor = gl.getUniformLocation(glProg, "uColor");
+    const uFlat = gl.getUniformLocation(glProg, "uFlat");
+
+    gl.uniformMatrix4fv(uMVP, false, mvp);
+    gl.uniformMatrix4fv(uModel, false, ident);
+
+    // Grid
+    if (state.showGrid) {
+      gl.uniform1i(uFlat, 1);
+      gl.uniform4f(uColor, 0.35, 0.45, 0.60, document.body.classList.contains("theme-light") ? 0.25 : 0.22);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.disableVertexAttribArray(aNorm);
+      gl.drawArrays(gl.LINES, 0, gridCount);
+      gl.disable(gl.BLEND);
+    }
+
+    // Mesh Triangles
+    if (state.mesh.tris > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+      gl.enableVertexAttribArray(aNorm);
+      gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+      if (state.shadeMode === "shaded") {
+        gl.uniform1i(uFlat, 0);
+        gl.uniform4f(uColor, 0.56, 0.72, 0.94, 1.0);
+        gl.drawArrays(gl.TRIANGLES, 0, state.mesh.tris * 3);
+      } else if (state.shadeMode === "xray") {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.uniform1i(uFlat, 0);
+        gl.uniform4f(uColor, 0.22, 0.74, 0.97, 0.42);
+        gl.drawArrays(gl.TRIANGLES, 0, state.mesh.tris * 3);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      } else if (state.shadeMode === "wire") {
+        gl.uniform1i(uFlat, 1);
+        gl.uniform4f(uColor, 0.22, 0.74, 0.97, 1.0);
+        // Draw triangle edges by stride or draw line strip per triangle
+        for (let i = 0; i < Math.min(state.mesh.tris, 15000); i++) {
+          gl.drawArrays(gl.LINE_LOOP, i * 3, 3);
+        }
+      }
+    }
+
+    // DXF / Vector Line geometry
+    if (state.mesh.lines && state.mesh.lines.length > 0) {
+      gl.uniform1i(uFlat, 1);
+      gl.uniform4f(uColor, 0.22, 0.74, 0.97, 1.0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.disableVertexAttribArray(aNorm);
+      gl.drawArrays(gl.LINES, 0, state.mesh.lines.length / 3);
+    }
+
+    // Bounding Box Overlay
+    if (state.showBbox) {
+      const [x0, y0, z0] = state.mesh.min, [x1, y1, z1] = state.mesh.max;
+      const box = new Float32Array([
+        x0,y0,z0, x1,y0,z0, x1,y0,z0, x1,y1,z0, x1,y1,z0, x0,y1,z0, x0,y1,z0, x0,y0,z0,
+        x0,y0,z1, x1,y0,z1, x1,y0,z1, x1,y1,z1, x1,y1,z1, x0,y1,z1, x0,y1,z1, x0,y0,z1,
+        x0,y0,z0, x0,y0,z1, x1,y0,z0, x1,y0,z1, x1,y1,z0, x1,y1,z1, x0,y1,z0, x0,y1,z1
+      ]);
+      const bb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bb);
+      gl.bufferData(gl.ARRAY_BUFFER, box, gl.STREAM_DRAW);
+      gl.uniform1i(uFlat, 1);
+      gl.uniform4f(uColor, 0.96, 0.62, 0.04, 1.0);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.disableVertexAttribArray(aNorm);
+      gl.drawArrays(gl.LINES, 0, 24);
+      gl.deleteBuffer(bb);
+    }
+  }
+
+  function renderFallback2D(w, h, dpr, eye, target, up) {
+    fbCanvas.width = Math.floor(w * dpr);
+    fbCanvas.height = Math.floor(h * dpr);
+    const ctx = fbCanvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const proj = mat4Persp((42 * Math.PI) / 180, w / h, 1, 5000);
+    const view = mat4LookAt(eye, target, up);
+    const mvp = mat4Mul(proj, view);
+    const pt = (x, y, z) => {
+      const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+      if (cw <= 0.01) return null;
+      const sx = (mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12]) / cw;
+      const sy = (mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13]) / cw;
+      return [(sx * 0.5 + 0.5) * w, (0.5 - sy * 0.5) * h];
+    };
+    ctx.strokeStyle = "#38BDF8";
+    ctx.lineWidth = 0.8;
+    const p = state.mesh.positions;
+    for (let i = 0; i < Math.min(p.length, 24000); i += 9) {
+      const a = pt(p[i], p[i+1], p[i+2]), b = pt(p[i+3], p[i+4], p[i+5]), c = pt(p[i+6], p[i+7], p[i+8]);
+      if (a && b && c) {
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.stroke();
+      }
+    }
+  }
+
+  function attachViewportControls() {
+    let dragging = false, panning = false, lx = 0, ly = 0;
+    const el = gl ? glCanvas : fbCanvas;
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.addEventListener("mousedown", (e) => {
+      dragging = true;
+      panning = e.button === 2 || e.shiftKey;
+      lx = e.clientX; ly = e.clientY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      if (panning) {
+        const s = state.cam.dist * 0.0014;
+        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+        state.cam.target[0] += (sy * dx) * s;
+        state.cam.target[1] -= (cy * dx) * s;
+        state.cam.target[2] += dy * s;
+      } else {
+        state.cam.yaw -= dx * 0.008;
+        state.cam.pitch = Math.max(-1.53, Math.min(1.53, state.cam.pitch + dy * 0.008));
+      }
+      renderScene();
+    });
+    window.addEventListener("mouseup", () => { dragging = false; });
+    el.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      state.cam.dist = Math.max(8, Math.min(5000, state.cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+      renderScene();
+    }, { passive: false });
+    window.addEventListener("resize", renderScene);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Presets & Mesh Application
+   * ------------------------------------------------------------------ */
+  function applyMesh(mesh, sourceLabel, bannerText = "") {
+    state.mesh = mesh;
+    uploadMeshToGL();
+    $("telSize").textContent = mesh.bbox.map((v) => v.toFixed(1)).join(" × ") + " mm";
+    $("telVol").textContent = mesh.volumeMm3 > 0 ? `${(mesh.volumeMm3 / 1000).toFixed(2)} cm³` : "-";
+    $("telArea").textContent = mesh.areaMm2 > 0 ? `${mesh.areaMm2.toFixed(0)} mm²` : "-";
+    $("telTris").textContent = mesh.tris > 0 ? String(mesh.tris) : (mesh.lines ? `${mesh.lines.length / 6} segs` : "0");
+    $("telSource").textContent = sourceLabel;
+    const b = $("viewportBanner");
+    if (bannerText) { b.textContent = bannerText; b.style.display = "block"; }
+    else { b.style.display = "none"; }
+    fitCamera();
+  }
+
+  function loadPreset(presetId) {
+    state.presetId = presetId;
+    const def = PRESETS[presetId];
+    state.presetParams = {};
+    def.params.forEach((pr) => { state.presetParams[pr.key] = pr.val; });
+    document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b.dataset.preset === presetId));
+    $("parametricSection").style.display = "block";
+    $("paramTitle").textContent = `${def.name} Parameters`;
+    renderParametricControls();
+    rebuildPresetMesh();
+    $("kvSource").textContent = "Parametric Preset";
+    $("kvDocTitle").textContent = def.name;
+    $("kvTypeUnits").textContent = "Mesh / mm";
+    $("kvMaterial").textContent = "6061-T6 (Ref)";
+    $("kvMass").textContent = `${(state.mesh.volumeMm3 * 0.0027 / 1000).toFixed(3)} kg (est.)`;
+    $("kvPath").textContent = "In-memory";
+    loadPresetScriptIntoEditor();
+  }
+
+  function rebuildPresetMesh() {
+    const def = PRESETS[state.presetId];
+    const tris = def.buildMesh(state.presetParams);
+    const mesh = compileTriangles(tris);
+    applyMesh(mesh, `Preset: ${def.name}`);
+  }
+
+  function renderParametricControls() {
+    const def = PRESETS[state.presetId];
+    const box = $("parametricControls");
+    box.innerHTML = "";
+    def.params.forEach((pr) => {
+      const row = document.createElement("div");
+      row.className = "param-row";
+      row.innerHTML = `<div class="param-head"><span>${pr.label}</span></div>`;
+      const inputs = document.createElement("div");
+      inputs.className = "param-inputs";
+      const range = document.createElement("input");
+      range.type = "range";
+      range.min = pr.min; range.max = pr.max; range.step = pr.step; range.value = state.presetParams[pr.key];
+      const num = document.createElement("input");
+      num.type = "number";
+      num.min = pr.min; num.max = pr.max; num.step = pr.step; num.value = state.presetParams[pr.key];
+      num.className = "mono";
+      const onChange = (val) => {
+        const v = parseFloat(val);
+        if (!Number.isFinite(v)) return;
+        state.presetParams[pr.key] = v;
+        range.value = v; num.value = v;
+        rebuildPresetMesh();
+        $("kvMass").textContent = `${(state.mesh.volumeMm3 * 0.0027 / 1000).toFixed(3)} kg (est.)`;
+      };
+      range.addEventListener("input", () => onChange(range.value));
+      num.addEventListener("change", () => onChange(num.value));
+      inputs.append(range, num);
+      row.appendChild(inputs);
+      box.appendChild(row);
+    });
+  }
+
+  function loadPresetScriptIntoEditor(targetMode = null) {
+    const def = PRESETS[state.presetId];
+    const isAcad = targetMode === "command" || (targetMode === null && state.activeEngine === "autocad");
+    $("execMode").value = isAcad ? "command" : "python";
+    $("codeEditor").value = isAcad ? def.acadScript(state.presetParams) : def.swScript(state.presetParams);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Local CAD File Loader
+   * ------------------------------------------------------------------ */
+  async function handleLocalFile(file) {
+    if (!file) return;
+    const ext = ("." + (file.name.split(".").pop() || "")).toLowerCase();
+    logEvent(`Loading local file: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
+    const buf = await file.arrayBuffer();
+
+    if (ext === ".stl") {
+      applyMesh(parseSTLBuffer(buf), `File: ${file.name}`);
+    } else if (ext === ".obj") {
+      const res = parseOBJText(new TextDecoder().decode(buf));
+      applyMesh(res.mesh, `File: ${file.name}`);
+      renderTree(res.groups.map((g) => ({ name: g, type: "OBJ Group" })), "OBJ Groups");
+    } else if (ext === ".ply") {
+      applyMesh(parsePLYText(new TextDecoder().decode(buf)), `File: ${file.name}`);
+    } else if (ext === ".dxf") {
+      const res = parseDXFText(new TextDecoder().decode(buf));
+      applyMesh(res.mesh, `File: ${file.name}`);
+      renderTree(res.layers.map((l) => ({ name: l, type: "DXF Layer" })), "DXF Layers");
+    } else if (ext === ".step" || ext === ".stp" || ext === ".igs" || ext === ".iges") {
+      const text = new TextDecoder().decode(buf);
+      const schema = (text.match(/FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'/) || [])[1] || "ISO-10303";
+      const entities = {};
+      for (const m of text.matchAll(/#\d+\s*=\s*([A-Z0-9_]+)\s*\(/g)) {
+        entities[m[1]] = (entities[m[1]] || 0) + 1;
+      }
+      const top = Object.entries(entities).sort((a, b) => b[1] - a[1]).slice(0, 20);
+      renderTree(top.map(([k, v]) => ({ name: `${k} (${v})`, type: "B-Rep" })), `${ext.toUpperCase()} Entities`);
+      applyMesh(
+        compileTriangles([]),
+        `Metadata: ${file.name}`,
+        `${file.name} (${schema}) parsed (${Object.values(entities).reduce((a, b) => a + b, 0)} entities). Connect SOLIDWORKS Bridge and click "Open in CAD" or "Sync 3D from CAD" to tessellate B-Rep geometry.`
+      );
+    } else {
+      applyMesh(
+        compileTriangles([]),
+        `File: ${file.name}`,
+        `Native CAD file ${file.name} selected. Use the local bridge to open native files directly in SOLIDWORKS / AutoCAD.`
+      );
+    }
+
+    $("kvSource").textContent = "Local File";
+    $("kvDocTitle").textContent = file.name;
+    $("kvTypeUnits").textContent = `${ext.toUpperCase()} / ${(file.size / 1024).toFixed(1)} KB`;
+    $("kvPath").textContent = file.name;
+
+    if (state.bridgeOnline && buf.byteLength < 20 * 1024 * 1024 && [".stl",".obj",".ply",".step",".stp",".dxf",".igs",".iges"].includes(ext)) {
+      try {
+        const b64 = arrayBufferToBase64(buf);
+        const res = await apiPost("/api/inspect-file", { filename: file.name, data_b64: b64 });
+        if (res.inspection) logEvent(`Bridge inspection: ${JSON.stringify(res.inspection)}`, "ok");
+      } catch (err) {
+        logEvent(`Bridge inspection note: ${err.message}`, "warn");
+      }
+    }
+  }
+
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToArrayBuffer(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Bridge HTTP Client
+   * ------------------------------------------------------------------ */
+  async function apiFetch(path, opts = {}) {
+    const url = state.bridgeUrl.replace(/\/+$/, "") + path;
+    const t0 = performance.now();
+    const res = await fetch(url, {
+      ...opts,
+      headers: { "Content-Type": "application/json", ...(opts.headers || {}) }
+    });
+    state.bridgeLatencyMs = Math.round(performance.now() - t0);
+    const ct = res.headers.get("Content-Type") || "";
+    if (ct.includes("application/json")) {
+      const data = await res.json();
+      if (!res.ok || data.ok === false && data.error) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res;
+  }
+  const apiGet = (p) => apiFetch(p, { method: "GET" });
+  const apiPost = (p, body = {}) => apiFetch(p, { method: "POST", body: JSON.stringify(body) });
+
+  async function checkBridge(silent = false) {
+    try {
+      const h = await apiGet("/api/health");
+      state.bridgeOnline = true;
+      $("bridgeDot").className = "dot live";
+      $("bridgeLabel").textContent = `Bridge: ${h.port} (${state.bridgeLatencyMs}ms)`;
+      $("statusBridge").textContent = `Bridge: connected ${state.bridgeUrl} (PID ${h.pid})`;
+      $("bridgePopoverInfo").textContent = `Connected v${h.version} · Workdir: ${h.workdir}`;
+      await refreshEngines();
+    } catch (err) {
+      state.bridgeOnline = false;
+      $("bridgeDot").className = "dot err";
+      $("bridgeLabel").textContent = "Bridge: offline";
+      $("statusBridge").textContent = "Bridge: offline (standalone 3D & parametric modes active)";
+      $("bridgePopoverInfo").textContent = `Not reachable at ${state.bridgeUrl}. Start AntigravityCADBridge.exe to attach to local CAD apps.`;
+      if (!silent) logEvent(`Bridge unreachable at ${state.bridgeUrl}: ${err.message}`, "warn");
+      renderEngineList();
+    }
+  }
+
+  async function refreshEngines() {
+    if (!state.bridgeOnline) { renderEngineList(); return; }
+    try {
+      const data = await apiGet("/api/engines");
+      state.engines = data.engines || state.engines;
+      renderEngineList();
+      const active = state.engines.find((e) => e.id === state.activeEngine);
+      if (active && active.running && active.kind === "com") {
+        await refreshSummary(true);
+      }
+    } catch (err) {
+      logEvent(`Engine scan failed: ${err.message}`, "err");
+    }
+  }
+
+  function renderEngineList() {
+    const box = $("engineList");
+    box.innerHTML = "";
+    state.engines.forEach((eng) => {
+      const item = document.createElement("div");
+      item.className = "engine-item" + (eng.id === state.activeEngine ? " active" : "");
+      let badgeCls = "na", badgeTxt = "N/A";
+      if (eng.running && eng.kind === "com") { badgeCls = "live"; badgeTxt = "LIVE"; }
+      else if (eng.installed) { badgeCls = "ready"; badgeTxt = "READY"; }
+      const sub = eng.active?.title ? `Doc: ${eng.active.title}` : (eng.version || eng.message || (eng.installed ? "Installed" : "Not installed"));
+      item.innerHTML = `
+        <div class="engine-meta">
+          <div class="engine-name">${eng.name}</div>
+          <div class="engine-sub" title="${sub}">${sub}</div>
+        </div>
+        <span class="badge ${badgeCls}">${badgeTxt}</span>`;
+      item.addEventListener("click", () => selectEngine(eng.id));
+      box.appendChild(item);
+    });
+  }
+
+  function selectEngine(id) {
+    state.activeEngine = id;
+    $("engineSelect").value = id;
+    $("statusEngine").textContent = `Engine: ${id}`;
+    renderEngineList();
+    if (state.bridgeOnline) refreshSummary(true);
+  }
+
+  function renderTree(items, heading = "Document Tree / Layers") {
+    $("treeHeading").textContent = heading;
+    $("treeCount").textContent = String(items.length);
+    const list = $("treeList");
+    list.innerHTML = "";
+    if (!items.length) {
+      list.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);">No features or layers reported.</div>`;
+      return;
+    }
+    items.forEach((f) => {
+      const el = document.createElement("div");
+      el.className = "tree-item" + (f.suppressed ? " suppressed" : "");
+      el.innerHTML = `
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(f.name)}</span>
+        <span class="tree-type">${f.error ? '<span style="color:var(--red);">ERR</span> ' : ""}${escapeHtml(f.type || "")}</span>`;
+      el.addEventListener("click", () => {
+        document.querySelectorAll(".tree-item").forEach((x) => x.classList.remove("selected"));
+        el.classList.add("selected");
+        if (state.bridgeOnline && state.activeEngine === "solidworks" && f.type && !f.type.includes("Group") && !f.type.includes("Layer")) {
+          inspectFeature(f.name);
+        }
+      });
+      list.appendChild(el);
+    });
+  }
+
+  async function refreshSummary(quiet = false) {
+    if (!state.bridgeOnline) {
+      if (!quiet) logEvent("Start AntigravityCADBridge.exe first to sync live CAD documents.", "warn");
+      return;
+    }
+    try {
+      const s = await apiGet(`/api/engines/${state.activeEngine}/summary`);
+      state.docSummary = s;
+      $("kvSource").textContent = `Live ${state.activeEngine.toUpperCase()}`;
+      $("kvDocTitle").textContent = s.title || "-";
+      $("kvTypeUnits").textContent = `${s.type || "-"} / ${s.length_unit || "-"}`;
+      $("kvMaterial").textContent = s.material || "-";
+      $("kvMass").textContent = s.mass_kg != null ? `${s.mass_kg} kg` : "-";
+      $("kvPath").textContent = s.path || "-";
+      $("kvPath").title = s.path || "";
+
+      if (Array.isArray(s.layers) && s.layers.length) {
+        renderTree(s.layers.map((l) => ({ name: l.name, type: l.frozen ? "Frozen" : (l.on ? "On" : "Off") })), "AutoCAD Layers");
+      } else {
+        renderTree(s.features || [], "Feature Tree");
+      }
+
+      const vars = s.variables || {};
+      const keys = Object.keys(vars);
+      if (keys.length) {
+        $("liveVarsSection").style.display = "block";
+        const box = $("liveVarsList");
+        box.innerHTML = "";
+        keys.forEach((k) => {
+          const row = document.createElement("div");
+          row.className = "var-row";
+          row.innerHTML = `<span class="var-name" title="${escapeHtml(k)}">${escapeHtml(k)}</span><input type="text" class="mono live-var-input" data-var="${escapeHtml(k)}" value="${escapeHtml(String(vars[k]))}">`;
+          box.appendChild(row);
+        });
+      } else {
+        $("liveVarsSection").style.display = "none";
+      }
+      logEvent(`Synced summary for ${s.title || state.activeEngine}.`, "ok");
+    } catch (err) {
+      if (!quiet) logEvent(`Sync summary: ${err.message}`, "warn");
+    }
+  }
+
+  async function inspectFeature(name) {
+    try {
+      const d = await apiGet(`/api/engines/${state.activeEngine}/feature?name=${encodeURIComponent(name)}`);
+      $("featureDetailSection").style.display = "block";
+      $("featDetailType").textContent = d.type || "";
+      const dims = (d.dimensions || []).map((x) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid var(--border);"><span class="mono">${escapeHtml(x.name)}</span><span class="mono">${x.value} ${x.unit}</span></div>`).join("");
+      $("featureDetailBody").innerHTML = `
+        <div style="margin-bottom:6px;"><b>${escapeHtml(d.name)}</b></div>
+        ${dims || '<div style="color:var(--text-muted);">No exposed dimensions.</div>'}
+        <div style="margin-top:6px;color:var(--text-dim);font-size:11px;">Parents: ${(d.parents || []).join(", ") || "none"}</div>
+        <div style="color:var(--text-dim);font-size:11px;">Children: ${(d.children || []).join(", ") || "none"}</div>`;
+    } catch (err) {
+      logEvent(`Feature inspect error: ${err.message}`, "warn");
+    }
+  }
+
+  async function sync3DFromCAD() {
+    if (!state.bridgeOnline) {
+      logEvent("Connect AntigravityCADBridge.exe to pull live 3D STL geometry from SOLIDWORKS.", "warn");
+      return;
+    }
+    logEvent(`Exporting live 3D STL from ${state.activeEngine}...`);
+    try {
+      const data = await apiPost(`/api/engines/${state.activeEngine}/preview-stl?encoding=base64`, {});
+      const buf = base64ToArrayBuffer(data.stl_b64);
+      const mesh = parseSTLBuffer(buf);
+      applyMesh(mesh, `Live ${state.activeEngine.toUpperCase()}`);
+      logEvent(`Synced live 3D mesh (${mesh.tris} triangles).`, "ok");
+    } catch (err) {
+      logEvent(`3D sync failed: ${err.message}`, "err");
+    }
+  }
+
+  async function executeInCAD() {
+    if (!state.bridgeOnline) {
+      logEvent("Cannot execute in CAD while Bridge is offline.", "warn");
+      return;
+    }
+    const code = $("codeEditor").value;
+    const mode = $("execMode").value;
+    const outEl = $("codeOutput");
+    outEl.textContent = `Running ${mode} in ${state.activeEngine}...`;
+    const t0 = performance.now();
+    try {
+      const res = await apiPost(`/api/engines/${state.activeEngine}/execute`, { code, mode });
+      const ms = Math.round(performance.now() - t0);
+      let html = `<div class="chip-row">`;
+      html += `<span class="chip" style="color:${res.ok ? 'var(--green)' : 'var(--red)'};">${res.ok ? 'OK' : 'ERROR'} (${ms}ms)</span>`;
+      if (res.active_document) html += `<span class="chip">Doc: ${escapeHtml(res.active_document)}</span>`;
+      (res.features_added || []).forEach((f) => { html += `<span class="chip">+ ${escapeHtml(f)}</span>`; });
+      html += `</div>`;
+      if (res.error) html += `<div style="color:var(--red);margin-bottom:6px;">${escapeHtml(res.error)}</div>`;
+      if (res.stdout) html += `<div style="margin-bottom:6px;">${escapeHtml(res.stdout)}</div>`;
+      if (res.result !== undefined) html += `<div style="color:var(--cyan);">result = ${escapeHtml(JSON.stringify(res.result, null, 2))}</div>`;
+      if (res.feature_errors && res.feature_errors.length) {
+        html += `<div style="color:var(--amber);margin-top:6px;">Feature errors: ${escapeHtml(JSON.stringify(res.feature_errors))}</div>`;
+      }
+      outEl.innerHTML = html;
+      if (res.stl_b64) {
+        applyMesh(parseSTLBuffer(base64ToArrayBuffer(res.stl_b64)), `Live ${state.activeEngine.toUpperCase()}`);
+      }
+      await refreshSummary(true);
+      logEvent(`Executed ${mode} on ${state.activeEngine} in ${ms}ms.`, res.ok ? "ok" : "err");
+    } catch (err) {
+      outEl.textContent = `Error: ${err.message}`;
+      logEvent(`Execute failed: ${err.message}`, "err");
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Exporters (STL binary, .py, .scr, standalone .html)
+   * ------------------------------------------------------------------ */
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 250);
+  }
+
+  function exportBinarySTL() {
+    const n = state.mesh.tris;
+    if (!n) { logEvent("No triangle mesh loaded to export as STL.", "warn"); return; }
+    const buf = new ArrayBuffer(84 + n * 50);
+    const dv = new DataView(buf);
+    const hdr = "Antigravity CAD Studio Binary STL";
+    for (let i = 0; i < hdr.length; i++) dv.setUint8(i, hdr.charCodeAt(i));
+    dv.setUint32(80, n, true);
+    const p = state.mesh.positions, nm = state.mesh.normals;
+    let off = 84;
+    for (let i = 0; i < n; i++) {
+      const k = i * 9;
+      dv.setFloat32(off, nm[k], true); dv.setFloat32(off + 4, nm[k + 1], true); dv.setFloat32(off + 8, nm[k + 2], true);
+      off += 12;
+      for (let v = 0; v < 9; v++) { dv.setFloat32(off, p[k + v], true); off += 4; }
+      dv.setUint16(off, 0, true);
+      off += 2;
+    }
+    downloadBlob(new Blob([buf], { type: "application/octet-stream" }), `${state.presetId}_antigravity.stl`);
+    logEvent(`Exported ${n} triangles to STL.`, "ok");
+  }
+
+  function downloadStandaloneHTML() {
+    const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), "Antigravity-CAD-Studio.html");
+    logEvent("Downloaded standalone Antigravity-CAD-Studio.html.", "ok");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Event Wiring & Initialization
+   * ------------------------------------------------------------------ */
+  function wireUI() {
+    // Preset buttons
+    const pg = $("presetGrid");
+    Object.entries(PRESETS).forEach(([id, def]) => {
+      const b = document.createElement("button");
+      b.className = "preset-btn";
+      b.dataset.preset = id;
+      b.textContent = def.name;
+      b.addEventListener("click", () => loadPreset(id));
+      pg.appendChild(b);
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        $("tab-" + t.dataset.tab).classList.add("active");
+        if (t.dataset.tab === "viewport") renderScene();
+      });
+    });
+
+    // Camera presets
+    const camAngles = {
+      iso: [0.66, 0.49],
+      front: [-Math.PI / 2, 0.02],
+      back: [Math.PI / 2, 0.02],
+      left: [Math.PI, 0.02],
+      right: [0, 0.02],
+      top: [-Math.PI / 2, 1.52]
+    };
+    document.querySelectorAll("[data-cam]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const [y, p] = camAngles[b.dataset.cam];
+        state.cam.yaw = y; state.cam.pitch = p;
+        fitCamera();
+      });
+    });
+
+    $("btnShadeMode").addEventListener("click", () => {
+      const order = ["shaded", "wire", "xray"];
+      state.shadeMode = order[(order.indexOf(state.shadeMode) + 1) % order.length];
+      $("btnShadeMode").textContent = state.shadeMode.toUpperCase();
+      renderScene();
+    });
+    $("btnGridToggle").addEventListener("click", (e) => {
+      state.showGrid = !state.showGrid;
+      e.currentTarget.classList.toggle("on", state.showGrid);
+      renderScene();
+    });
+    $("btnBboxToggle").addEventListener("click", (e) => {
+      state.showBbox = !state.showBbox;
+      e.currentTarget.classList.toggle("on", state.showBbox);
+      renderScene();
+    });
+    $("btnFitView").addEventListener("click", fitCamera);
+    $("btnSyncStl").addEventListener("click", sync3DFromCAD);
+
+    // Bridge popover & top controls
+    $("bridgeUrlInput").value = state.bridgeUrl;
+    $("bridgePill").addEventListener("click", () => $("bridgePopover").classList.toggle("open"));
+    $("btnReconnectBridge").addEventListener("click", () => {
+      state.bridgeUrl = $("bridgeUrlInput").value.trim() || "http://127.0.0.1:18420";
+      localStorage.setItem("agy_bridge_url", state.bridgeUrl);
+      $("bridgePopover").classList.remove("open");
+      checkBridge(false);
+    });
+    $("engineSelect").addEventListener("change", (e) => selectEngine(e.target.value));
+    $("btnRefreshEngines").addEventListener("click", () => checkBridge(false));
+    $("btnRefreshSummary").addEventListener("click", () => refreshSummary(false));
+    $("btnLaunchCad").addEventListener("click", async () => {
+      if (!state.bridgeOnline) { logEvent("Bridge offline; start AntigravityCADBridge.exe first.", "warn"); return; }
+      logEvent(`Starting ${state.activeEngine}...`);
+      try {
+        const res = await apiPost(`/api/engines/${state.activeEngine}/start`, {});
+        logEvent(`${state.activeEngine} ready (version ${res.version || "ok"}).`, "ok");
+        await refreshEngines();
+      } catch (err) {
+        logEvent(`Launch failed: ${err.message}`, "err");
+      }
+    });
+
+    // Theme & Download
+    $("btnTheme").addEventListener("click", () => {
+      const light = document.body.classList.toggle("theme-light");
+      $("btnTheme").textContent = light ? "Dark" : "Light";
+      renderScene();
+    });
+    $("btnDownloadSelf").addEventListener("click", downloadStandaloneHTML);
+    $("btnExportHtml2").addEventListener("click", downloadStandaloneHTML);
+    $("btnExportStl").addEventListener("click", exportBinarySTL);
+    $("btnExportPy").addEventListener("click", () => {
+      const py = PRESETS[state.presetId].swScript(state.presetParams);
+      downloadBlob(new Blob([py], { type: "text/plain" }), `${state.presetId}_solidworks.py`);
+    });
+    $("btnExportScr").addEventListener("click", () => {
+      const scr = PRESETS[state.presetId].acadScript(state.presetParams);
+      downloadBlob(new Blob([scr + "\n"], { type: "text/plain" }), `${state.presetId}_autocad.scr`);
+    });
+
+    // Dropzone
+    const dz = $("dropzone"), fi = $("fileInput");
+    dz.addEventListener("click", () => fi.click());
+    fi.addEventListener("change", () => { if (fi.files[0]) handleLocalFile(fi.files[0]); fi.value = ""; });
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault(); dz.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) handleLocalFile(e.dataTransfer.files[0]);
+    });
+
+    // Code studio
+    $("btnLoadSwScript").addEventListener("click", () => loadPresetScriptIntoEditor("python"));
+    $("btnLoadAcadScript").addEventListener("click", () => loadPresetScriptIntoEditor("command"));
+    $("btnRunCode").addEventListener("click", executeInCAD);
+    $("codeEditor").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); executeInCAD(); }
+    });
+    $("btnPushPresetToCad").addEventListener("click", () => {
+      loadPresetScriptIntoEditor();
+      executeInCAD();
+    });
+
+    // Live CAD Renders
+    $("btnCaptureViews").addEventListener("click", async () => {
+      if (!state.bridgeOnline) { logEvent("Bridge offline; connect to capture live CAD renders.", "warn"); return; }
+      const views = Array.from(document.querySelectorAll("#renderViewChecks input:checked")).map((c) => c.value);
+      if (!views.length) return;
+      logEvent(`Capturing CAD views: ${views.join(", ")}...`);
+      try {
+        const res = await apiPost(`/api/engines/${state.activeEngine}/capture`, { views });
+        const grid = $("renderGrid");
+        grid.innerHTML = "";
+        (res.images || []).forEach((img) => {
+          const card = document.createElement("div");
+          card.className = "render-card";
+          const src = `data:${img.mime};base64,${img.data_b64}`;
+          card.innerHTML = `<img src="${src}" alt="${escapeHtml(img.view)}"><div class="render-card-foot"><span class="mono">${escapeHtml(img.view.toUpperCase())}</span><button class="ghost" style="padding:2px 6px;">Save PNG</button></div>`;
+          card.querySelector("img").addEventListener("click", () => {
+            $("imgModalEl").src = src;
+            $("imgModal").classList.add("open");
+          });
+          card.querySelector("button").addEventListener("click", () => {
+            downloadBlob(new Blob([base64ToArrayBuffer(img.data_b64)], { type: "image/png" }), `cad_${img.view}.png`);
+          });
+          grid.appendChild(card);
+        });
+        logEvent(`Captured ${(res.images || []).length} live CAD render(s).`, "ok");
+      } catch (err) {
+        logEvent(`Capture failed: ${err.message}`, "err");
+      }
+    });
+    $("imgModal").addEventListener("click", () => $("imgModal").classList.remove("open"));
+
+    // Global variable rebuild & Save/Export
+    $("btnRebuildVars").addEventListener("click", async () => {
+      if (!state.bridgeOnline) return;
+      const values = {};
+      document.querySelectorAll(".live-var-input").forEach((inp) => {
+        const raw = inp.value.trim();
+        const num = Number(raw);
+        values[inp.dataset.var] = (!Number.isNaN(num) && raw !== "" && !/[a-zA-Z"]/.test(raw)) ? num : raw;
+      });
+      try {
+        const res = await apiPost(`/api/engines/${state.activeEngine}/variables`, { values });
+        logEvent(`Variables rebuilt (rebuilt=${res.rebuilt}).`, "ok");
+        await refreshSummary(true);
+      } catch (err) {
+        logEvent(`Variable rebuild failed: ${err.message}`, "err");
+      }
+    });
+
+    $("btnCadSaveExport").addEventListener("click", async () => {
+      if (!state.bridgeOnline) { logEvent("Bridge offline; use offline Export buttons below.", "warn"); return; }
+      const path = $("savePathInput").value.trim();
+      const overwrite = $("saveOverwrite").checked;
+      if (!path) return;
+      try {
+        const res = await apiPost(`/api/engines/${state.activeEngine}/save`, { path, overwrite });
+        logEvent(`Saved CAD file: ${res.saved} (${res.bytes} bytes)`, "ok");
+      } catch (err) {
+        logEvent(`Save failed: ${err.message}`, "err");
+      }
+    });
+
+    // API Explorer
+    async function runApiSearch() {
+      const q = $("apiQueryInput").value.trim();
+      if (!q) return;
+      if (!state.bridgeOnline) { logEvent("Bridge offline; start AntigravityCADBridge.exe to search SOLIDWORKS TypeLib.", "warn"); return; }
+      try {
+        const data = await apiGet(`/api/engines/solidworks/api-docs?q=${encodeURIComponent(q)}&limit=16`);
+        const box = $("apiResults");
+        box.innerHTML = "";
+        if (!data.results.length) {
+          box.innerHTML = `<div style="color:var(--text-dim);">No SOLIDWORKS API matches for "${escapeHtml(q)}".</div>`;
+          return;
+        }
+        data.results.forEach((hit) => {
+          const card = document.createElement("div");
+          card.className = "api-card";
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>${escapeHtml(hit.name)}</b>
+              <div style="display:flex;gap:6px;">
+                <span class="mono" style="font-size:10.5px;color:var(--text-dim);">${escapeHtml(hit.interface)}</span>
+                <button class="ghost" style="padding:2px 6px;font-size:11px;">Copy</button>
+              </div>
+            </div>
+            <div class="api-sig">${escapeHtml(hit.signature)}</div>`;
+          card.querySelector("button").addEventListener("click", () => {
+            navigator.clipboard?.writeText(hit.signature);
+            logEvent(`Copied ${hit.interface}.${hit.name}`, "ok");
+          });
+          box.appendChild(card);
+        });
+      } catch (err) {
+        logEvent(`API search failed: ${err.message}`, "err");
+      }
+    }
+    $("btnSearchApi").addEventListener("click", runApiSearch);
+    $("apiQueryInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runApiSearch(); });
+
+    // Log drawer
+    $("btnToggleLog").addEventListener("click", () => $("logDrawer").classList.toggle("open"));
+    $("btnClearLog").addEventListener("click", () => { state.logs = []; $("logBody").innerHTML = ""; $("logCount").textContent = "0"; });
+  }
+
+  initWebGL();
+  attachViewportControls();
+  wireUI();
+  loadPreset("flange");
+  checkBridge(true);
+  setInterval(() => checkBridge(true), 12000);
+})();
+</script>
+</body>
+</html>

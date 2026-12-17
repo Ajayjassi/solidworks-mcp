@@ -1,0 +1,13 @@
+{
+  "name": "solidworks",
+  "displayName": "SOLIDWORKS",
+  "version": "1.0.1",
+  "description": "Control the SOLIDWORKS running on this PC directly from Antigravity: build parametric parts, edit variables, inspect features, capture views, and save or export STEP/STL/PDF over COM.",
+  "author": { "name": "Ajay" },
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Make a flange: 120 mm OD, 50 mm bore, 6 bolt holes, then export a STEP file",
+    "Look at the part I have open in SOLIDWORKS and make it 20 mm longer",
+    "Make a 2 x 2 x 0.25 in aluminum tube, 10 in long, and show me an isometric view"
+  ]
+}

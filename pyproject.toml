@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solidworks-mcp"
+version = "1.0.1"
+description = "MCP server that lets Claude build models in SolidWorks"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.2.0,<2",
+    "pillow",
+    "pywin32; sys_platform == 'win32'",
+]
+
+[project.scripts]
+solidworks-mcp = "swmcp:main"
+
+[tool.setuptools]
+packages = ["swmcp"]

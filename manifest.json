@@ -1,0 +1,27 @@
+{
+  "manifest_version": "0.4",
+  "name": "solidworks",
+  "display_name": "SolidWorks",
+  "version": "1.0.1",
+  "description": "Describe a part in Claude and it gets modelled in SolidWorks on this PC",
+  "long_description": "Type what you want, for example \"make a flange, 120 mm OD, 6 bolt holes\", and Claude builds it as a parametric model in SolidWorks. It connects by itself: no add-in, port, pairing code or API key.\n\nClaude writes Python code that runs on this PC with your permissions. Review code before you allow it, and save your work first.\n\nThis is an independent tool. It is not affiliated with or endorsed by Dassault Systemes SolidWorks Corporation.",
+  "author": { "name": "Ajay" },
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "swmcp/__init__.py",
+    "mcp_config": { "command": "uv", "args": ["run", "solidworks-mcp"] }
+  },
+  "tools": [
+    { "name": "get_status", "description": "Is SolidWorks running, and what is open" },
+    { "name": "start_solidworks", "description": "Open SolidWorks and wait until it is ready" },
+    { "name": "get_document_summary", "description": "Features, variables, size and mass of the active document" },
+    { "name": "get_feature_detail", "description": "Dimensions, parents and children of one feature" },
+    { "name": "execute_solidworks_code", "description": "Build or change models by running Python code" },
+    { "name": "set_variables", "description": "Resize a model through its global variables" },
+    { "name": "capture_views", "description": "Pictures of the model" },
+    { "name": "save_or_export", "description": "Save, or export to STEP, STL, PDF and more" },
+    { "name": "search_api_docs", "description": "Look up SolidWorks API commands" }
+  ],
+  "compatibility": { "platforms": ["win32"], "runtimes": { "python": ">=3.10" } }
+}
