@@ -3,7 +3,7 @@
 Model Context Protocol server and local HTTP bridge that let an LLM build and edit **parametric SolidWorks models** over COM. Type "make a 120 mm OD flange with 6 bolt holes" in Claude Desktop; the model plans, drives SolidWorks, looks at screenshots, fixes errors and saves the part.
 
 - No add-in, port, pairing code or API key for the MCP path: the server attaches to `SLDWORKS.exe` by COM.
-- Windows only, Python >= 3.10, SolidWorks 2026 tested (34.4.1).
+- Windows only, Python >= 3.10, SolidWorks 2026 (34.4.1) and 2027 SP0 (35.0.0) tested. SOLIDWORKS 2027's default part template is Z-up, so the live test checks bounding-box extents independent of axis order.
 - Not affiliated with Dassault Systemes. SolidWorks is their trademark.
 
 ```
