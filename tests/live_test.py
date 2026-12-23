@@ -63,7 +63,10 @@ async def main():
         assert json.loads(text)["feature_errors"] == []
         _, text = await call("get_document_summary")
         summary = json.loads(text)
-        assert summary["bbox_mm"] == [120.0, 10.0, 60.0], summary["bbox_mm"]
+        # SOLIDWORKS 2027 defaults to a Z-up part template, which permutes the X/Y/Z extents
+        # relative to the Y-up template used by older versions. Compare the sorted extents so
+        # the same live test runs on both template orientations.
+        assert sorted(summary["bbox_mm"]) == [10.0, 60.0, 120.0], summary["bbox_mm"]
         near(summary["volume_mm3"], 72000 - HOLES)
         near(summary["mass_kg"], (72000 - HOLES) * 2.7e-6)
         assert summary["variables"]["W"] == "120mm", summary["variables"]

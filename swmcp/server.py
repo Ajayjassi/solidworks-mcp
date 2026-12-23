@@ -224,6 +224,10 @@ async def execute_solidworks_code(code: str, timeout_seconds: int = 225) -> str:
         sw, doc = session.attach()
         before = {_call(f, "Name") for f in walk(doc)} if doc is not None else set()
         title = _call(doc, "GetTitle") if doc is not None else None
+        try:
+            open_before = {_call(d, "GetTitle") for d in _wrap(_call(sw, "GetDocuments"))}
+        except Exception:
+            open_before = set()
         stdout, result, error = session.execute(code)
         reply = {"ok": error is None}
         if error:
@@ -234,9 +238,16 @@ async def execute_solidworks_code(code: str, timeout_seconds: int = 225) -> str:
             reply["result"] = result
         doc = sw.ActiveDoc
         if doc is not None:
-            reply["active_document"] = _call(doc, "GetTitle")
-            skip = before if reply["active_document"] == title else set()
-            reply["features_added"] = [n for f in modelled(doc) if (n := _call(f, "Name")) not in skip][-40:]
+            active = _call(doc, "GetTitle")
+            reply["active_document"] = active
+            if active == title:
+                skip = before
+                added = [n for f in modelled(doc) if (n := _call(f, "Name")) not in skip]
+            elif active in open_before:
+                added = []  # switched back to a document that was already open; its features are not new
+            else:
+                added = [n for f in modelled(doc) if (n := _call(f, "Name"))]
+            reply["features_added"] = added[-40:]
             if errors := feature_errors(doc):
                 reply["feature_errors"] = errors
         return clip(json.dumps(reply, default=repr))
